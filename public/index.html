@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Search public Telegram groups, channels, bots, and profiles.">
+  <title>Global TG Manager</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <!-- the search box and folder views are filled by app.js -->
+  <main class="wrap">
+    <header class="intro">
+      <div class="app-mark"><img src="/icon.svg" alt="" width="29" height="29"></div>
+      <div class="brand">
+        <h1>TG Global Search <span class="byline">by jedcx <img class="jedcx-logo" src="/jedcx-logo.png" alt="" width="43" height="43"></span></h1>
+        <p class="slogan">search, scan, save, and manage telegram links !</p>
+      </div>
+      <div class="account-control">
+        <span class="connection" id="connection" role="status">Checking connection…</span>
+        <button type="button" id="reconfigure-account" class="secondary" aria-haspopup="dialog">Configure Account</button>
+      </div>
+    </header>
+    <section class="search-card" aria-label="Search Telegram">
+      <div class="search-content">
+        <form id="search-form">
+          <label for="query">Keyword, folder, chat, or message link</label>
+          <div class="search-line">
+            <div class="search-input">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4 4"/></svg>
+              <input type="search" id="query" name="query" placeholder="Enter a keyword or paste a t.me link" maxlength="2048" minlength="2" required autocomplete="off" spellcheck="false">
+            </div>
+            <button type="submit" id="search-button" class="primary">Search Telegram</button>
+          </div>
+          <p class="hint">Search public Telegram or paste a folder, chat, post, or comment link.</p>
+        </form>
+      </div>
+    </section>
+    <section class="search-card" aria-label="Scan Telegram chat history">
+      <form id="scan-form">
+        <label for="scan-query">Group or channel link or username</label>
+        <div class="search-line">
+          <div class="search-input">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M7 12h10"/></svg>
+            <input type="search" id="scan-query" placeholder="Paste a Telegram link or enter @username" maxlength="2048" minlength="2" required autocomplete="off" spellcheck="false">
+          </div>
+          <button type="submit" id="scan-button" class="primary">Scan Chat</button>
+          <button id="scan-older" type="button" class="secondary" hidden>Scan older messages</button>
+        </div>
+        <p class="hint">Find Telegram links in chat history your signed-in account can read.</p>
+      </form>
+    </section>
+    <section class="setup" id="setup" hidden aria-labelledby="setup-title">
+      <div>
+        <h2 id="setup-title">Connect your Telegram account</h2>
+        <p>Use Configure Account above or run <code>CONNECT-TELEGRAM.cmd</code>.</p>
+      </div>
+      <button id="check-connection" type="button" class="secondary">Check connection</button>
+    </section>
+    <div id="search-status" class="notice" role="status"></div>
+    <section class="workspace" aria-labelledby="view-title">
+      <div class="workspace-nav" role="group" aria-label="Results and folders">
+        <button type="button" data-view="results" aria-pressed="true">Search Results <span id="results-count">0</span></button>
+        <button type="button" data-view="temporary" aria-pressed="false">Temporary Folder <span id="temporary-count">0</span></button>
+        <button type="button" data-view="added" aria-pressed="false">Added Folder <span id="added-count">0</span></button>
+        <button type="button" data-view="saved" aria-pressed="false">Saved Folder <span id="saved-count">0</span></button>
+        <button type="button" data-view="trash" aria-pressed="false">Trash Bin <span id="trash-count">0</span></button>
+        <button type="button" data-view="history" aria-pressed="false">History <span id="history-count">0</span></button>
+      </div>
+      <div class="workspace-head">
+        <div>
+          <div class="workspace-title">
+            <h2 id="view-title">Search Results</h2>
+            <span id="storage-note" class="tag" hidden></span>
+          </div>
+          <p id="result-count" class="hint" aria-live="polite"></p>
+        </div>
+        <div class="panel-actions">
+          <button id="refresh-permissions" type="button" class="secondary" title="Check groups whose text, photo, and video permissions are still unknown" hidden>Refresh Permissions</button>
+          <button id="copy-links" type="button" class="secondary" disabled>Copy Links</button>
+          <button id="download-links" type="button" class="secondary" disabled>Download .txt</button>
+          <button id="clear-search" type="button" class="secondary" disabled>Clear Search</button>
+          <button id="clear-folder" type="button" class="danger" hidden>Clear Folder</button>
+        </div>
+      </div>
+      <div id="folder-search-panel" class="folder-search">
+        <label id="folder-search-label" for="folder-search">Filter Search Results</label>
+        <div class="folder-search-line">
+          <div class="search-input">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4 4"/></svg>
+            <input type="search" id="folder-search" placeholder="Find a name, username, or link" autocomplete="off">
+          </div>
+          <div id="bulk-actions" class="bulk-actions" role="group" aria-label="File all entries">
+            <button type="button" class="secondary" data-bulk-folder="temporary" disabled>Move All</button>
+            <button type="button" class="secondary" data-bulk-folder="added" disabled>Add All</button>
+            <button type="button" class="secondary" data-bulk-folder="saved" disabled>Save All</button>
+            <button type="button" class="danger" data-bulk-folder="trash" disabled>Trash All</button>
+          </div>
+        </div>
+      </div>
+      <details id="permission-filters" class="permission-filters" hidden>
+        <summary>Permission filters <span id="permission-filter-count"></span></summary>
+        <div class="permission-filter-controls">
+          <label class="permission-match" for="permission-match">Match
+            <select id="permission-match">
+              <option value="all">All selected badges</option>
+              <option value="any">Any selected badge</option>
+            </select>
+          </label>
+          <button type="button" id="reset-permissions" class="secondary">Clear filters</button>
+        </div>
+        <div id="permission-options" class="permission-options"></div>
+      </details>
+      <div id="result-filters" class="filter-bar">
+        <div id="type-filters" class="filters" role="group" aria-label="Telegram result type">
+          <button type="button" data-type="all" aria-pressed="true">All</button>
+          <button type="button" data-type="group" aria-pressed="false">Groups</button>
+          <button type="button" data-type="channel" aria-pressed="false">Channels</button>
+          <button type="button" data-type="bot" aria-pressed="false">Bots</button>
+          <button type="button" data-type="other" aria-pressed="false">Other</button>
+        </div>
+        <label class="temporary-switch" id="temporary-switch" hidden>
+          Temporary
+          <input type="checkbox" role="switch" id="show-temporary" aria-label="Temporary" title="Show temp tags on rows also in Temporary Folder">
+        </label>
+      </div>
+      <div id="action-status" class="action-status" role="status"></div>
+      <div id="permission-wait" class="action-status"></div>
+      <div class="table-scroll" id="table-wrap" hidden>
+        <table>
+          <thead><tr>
+            <th scope="col"><button class="sort-button" type="button" data-sort="title" aria-label="Sort by name">Name &amp; link <span aria-hidden="true">↕</span></button></th>
+            <th scope="col">Type</th>
+            <th scope="col"><button class="sort-button" type="button" data-sort="members" aria-label="Sort by member, follower, or subscriber count">Members / followers / subscribers <span aria-hidden="true">↕</span></button></th>
+            <th scope="col">Actions</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div id="history-table-wrap" class="table-scroll" hidden>
+        <table class="history-table">
+          <thead><tr><th scope="col">Query</th><th scope="col">Type</th><th scope="col">Results</th><th scope="col">Actions</th></tr></thead>
+          <tbody id="history-rows"></tbody>
+        </table>
+      </div>
+      <div id="empty" class="empty">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5 20 4l-4 16-4.5-6-4 2.5 1-5L4 6.5Zm4.5 5 7-4"/></svg>
+        <p id="empty-message">Enter a keyword or paste a Telegram link to get started.</p>
+      </div>
+    </section>
+  </main>
+  <template id="copy-link-icon">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <rect x="8" y="8" width="12" height="12" rx="2"/>
+      <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
+    </svg>
+  </template>
+  <dialog id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-description">
+    <form method="dialog">
+      <h2 id="clear-title">Are you sure?</h2>
+      <p id="clear-description"></p>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" class="secondary" autofocus>No</button>
+        <button type="submit" value="clear" class="danger">Yes</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="bulk-dialog" aria-labelledby="bulk-title" aria-describedby="bulk-description bulk-scope">
+    <form method="dialog">
+      <h2 id="bulk-title">Are you sure?</h2>
+      <p id="bulk-description"></p>
+      <p id="bulk-scope">Uses the Telegram type selection and skips removed entries.</p>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" class="secondary" autofocus>No</button>
+        <button id="bulk-confirm" type="submit" value="transfer" class="primary">Yes</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="account-dialog" class="account-dialog" aria-labelledby="account-title" aria-describedby="account-instructions">
+    <div class="account-dialog-head">
+      <h2 id="account-title">Configure Account</h2>
+      <button type="button" id="account-sign-out" class="danger" hidden>Sign Out</button>
+    </div>
+    <p id="account-instructions"></p>
+    <form id="account-form" method="dialog" autocomplete="off">
+      <div id="account-credentials" class="account-fields">
+        <p class="account-guide">Open <a href="https://my.telegram.org/" target="_blank" rel="noopener noreferrer">my.telegram.org</a>, sign in, and choose <strong>API development tools</strong> to get your App API ID and API hash.</p>
+        <label for="account-api-id">API ID
+          <input id="account-api-id" type="text" inputmode="numeric" pattern="[0-9]{1,10}" maxlength="10" required>
+        </label>
+        <label for="account-api-hash">API hash
+          <span class="hash-field">
+            <input id="account-api-hash" type="password" minlength="32" maxlength="32" pattern="[A-Fa-f0-9]{32}" aria-describedby="account-hash-count" required>
+            <span id="account-hash-mask" class="hash-mask" aria-hidden="true"></span>
+            <span id="account-hash-count" class="hash-count">0/32</span>
+          </span>
+        </label>
+        <div class="account-phone-fields">
+          <label for="account-country">Country code
+            <select id="account-country" required></select>
+          </label>
+          <label for="account-phone">Mobile number
+            <input id="account-phone" type="tel" maxlength="32" placeholder="9123456789" autocomplete="off" required>
+          </label>
+        </div>
+      </div>
+      <label for="account-code" id="account-code-field" hidden>Authentication code
+        <input id="account-code" type="text" maxlength="120" autocomplete="one-time-code" spellcheck="false" disabled required>
+      </label>
+      <label for="account-password" id="account-password-field" hidden>Two-step verification password
+        <input id="account-password" type="password" maxlength="512" disabled required>
+      </label>
+      <div class="account-feedback" id="account-feedback" role="status"></div>
+      <div class="dialog-actions">
+        <button type="button" id="account-close" class="secondary">Close</button>
+        <button type="submit" id="account-submit" class="primary">Send OTP</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="account-sign-out-dialog" class="sign-out-dialog" aria-labelledby="account-sign-out-title">
+    <form method="dialog">
+      <h2 id="account-sign-out-title">Sign out of TG Search?</h2>
+      <p>Your folders and History will still be available.</p>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" class="secondary" autofocus>Cancel</button>
+        <button type="submit" value="sign-out" class="danger">Sign Out</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
+
+

@@ -1,0 +1,11 @@
+node_modules/
+.data/
+
+# local data and release archives
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+telegram-session.json
+*.zip
+.env*
+*.pem

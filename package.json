@@ -1,0 +1,16 @@
+{
+  "name": "telegram-global-search",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "sign-in": "node sign-in.mjs"
+  },
+  "dependencies": {
+    "teleproto": "1.234.0"
+  }
+}
